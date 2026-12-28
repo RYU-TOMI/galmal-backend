@@ -162,6 +162,8 @@ git checkout -- docs/v1                           # 검증용 재빌드는 커�
 
 ## 배포 · 운영
 
+> 2026-12-28 부터 **저관리 모드**입니다 — 가격 수집·발행만 돌고, 메일 수집·LLM 파싱·구독 알림·일일 보고는 꺼 두었습니다(`collect.yml` 의 `MAIL_JOBS` · `DAILY_REPORT`).
+
 `collect.yml` 이 매일 예약 실행됩니다(시각은 그 파일의 `cron` 줄이 정본입니다 — GitHub 예약 실행은 1~2시간 늦게 시작할 수 있습니다). `main` 에 **크론이 매일 `data/` · `docs/v1/` 을 커밋**하므로 push 전에 반드시 pull 합니다.
 
 - **손으로 돌릴 땐 `workflow_dispatch` 의 `skip_side_effects=true` 를 켭니다.** 메일 수집·LLM 파싱·알림 발송을 건너뜁니다 — 끄고 돌리면 구독자에게 실제 메일이 나갑니다.

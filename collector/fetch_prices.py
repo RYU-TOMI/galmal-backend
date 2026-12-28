@@ -64,6 +64,7 @@ def main():
         print(f"  {origin}-{dest}: {len(rows)}건")
         time.sleep(0.3)  # rate limit(200/h/IP) 여유
     conn.commit()
+    db.prune(conn)
     conn.close()
     print(f"완료: {total}건 수집 ({today})"
           + (f" · 실패 {len(failed)}/{len(config.ROUTES)} 노선" if failed else ""))
