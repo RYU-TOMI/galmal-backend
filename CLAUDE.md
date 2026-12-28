@@ -24,6 +24,8 @@
 - **한 발행의 모든 응답은 같은 `generated`**, 단 딜 보존일(`meta.preserved=true`)엔 `deals`만 더 이르다(`galmal-plan/CONTRACT.md` §공통 규칙, 테스트가 잠근다).
 
 ## 크론 (`.github/workflows/collect.yml`)
+- ⏸ **저관리 모드(2026-12-28~, 사용자 결정)**: 잡 env `MAIL_JOBS`·`DAILY_REPORT`가 `"off"` — 메일 수집·파싱·구독 알림·일일 보고가 **수동 실행에서도** 안 돈다. 되살리려면 `"on"`. 아래의 그 스텝 설명은 켰을 때 얘기다. 지금은 **잡 실패 메일(GitHub)만** 온다.
+- `offers`는 **90일치만**, 예약 링크는 최신 수집일 것만 남긴다(`db.prune`) — `prices.db`가 100MiB를 넘으면 push가 거부된다(BE30).
 - **하루 두 번 예약**: `10:10 UTC`(19:10 KST) 주 실행 · `14:10 UTC`(23:10 KST) 예비(2026-10-06 에 4시간 당김 — 지연이 7시간까지 커졌다). 끝나면 프론트에 `repository_dispatch`(`client_payload.generated`).
   - **예비는 오늘 발행이 이미 있으면 즉시 끝난다**(「오늘 발행 확인」 스텝이 `meta.generated`를 본다). 주 실행이 큐에서 버려졌거나 발행까지 못 간 날에만 일한다.
   - **UTC 자정에서 멀어야 한다** — `fetched_date`가 UTC 날짜라 자정에 걸치면 수집일에 구멍이 난다(BB36). 지연은 우리가 못 줄인다(GitHub 큐) — **여유로 견딘다.**
