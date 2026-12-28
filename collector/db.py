@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """SQLite 저장소. 표준 라이브러리만 사용."""
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "prices.db"
+
+KEEP_DAYS = 90                       # 통계가 보는 창은 30일이다. 나머지는 요일·출발월 표본용 여유
+VACUUM_ABOVE = 50 * 1024 * 1024      # GitHub 파일 상한 100MiB 의 절반(50MiB 부터 push 경고가 뜬다)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
@@ -112,6 +116,28 @@ def connect():
     except sqlite3.OperationalError:
         pass  # 이미 존재 — 그때는 건드리지 않는다(새 메일의 0 을 1 로 만들면 안 된다)
     return conn
+
+
+def prune(conn):
+    """`offers` 를 GitHub 파일 상한(100MiB) 아래로 유지한다 (BB3 · BE30).
+
+    2026-11-10 부터 `prices.db` 가 100MiB 를 넘어 push 가 매일 거부됐다. 70% 가 예약 링크였는데
+    링크는 **최신 수집일 것만** 읽힌다(`detect_deals`).
+
+    🔴 기준일은 오늘이 아니라 **최신 수집일**이다 — 수집이 오래 멈췄다 돌아와도 이력을 통째로 지우지 않는다.
+    `VACUUM` 없이는 파일이 안 줄어든다. 매번 하면 git 델타가 커져서 상한의 절반을 넘을 때만 한다.
+    """
+    latest = conn.execute("SELECT MAX(fetched_date) FROM offers").fetchone()[0]
+    if latest is None:
+        return
+    oldest = (date.fromisoformat(latest) - timedelta(days=KEEP_DAYS)).isoformat()
+    conn.execute("DELETE FROM offers WHERE fetched_date<?", (oldest,))
+    conn.execute("UPDATE offers SET link='' WHERE fetched_date<? AND link<>''", (latest,))
+    conn.commit()
+    size = (conn.execute("PRAGMA page_count").fetchone()[0]
+            * conn.execute("PRAGMA page_size").fetchone()[0])
+    if size > VACUUM_ABOVE:
+        conn.execute("VACUUM")
 
 
 def connect_raw():
